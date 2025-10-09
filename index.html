@@ -6,6 +6,33 @@
     <title>Analisi Costi: Acquisto vs Noleggio Veicolo</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <style>
+        @media print {
+            body {
+                background: white !important;
+                padding: 20px;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .bg-gradient-to-br {
+                background: white !important;
+            }
+            input[type="range"],
+            input[type="number"],
+            input[type="checkbox"],
+            button {
+                border: 1px solid #ddd !important;
+                pointer-events: none;
+            }
+            .shadow-xl {
+                box-shadow: none !important;
+            }
+            canvas {
+                max-height: 300px !important;
+            }
+        }
+    </style>
 </head>
 <body class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
     <div class="p-6">
@@ -21,6 +48,15 @@
                         </svg>
                         <h1 class="text-3xl font-bold text-gray-800">Analisi Costi: Acquisto vs Noleggio</h1>
                     </div>
+                    <button 
+                        onclick="exportPDF()" 
+                        class="no-print flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors shadow-lg hover:shadow-xl"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Esporta PDF
+                    </button>
                 </div>
 
                 <!-- Riepilogo -->
@@ -257,6 +293,11 @@
         };
 
         let chart = null;
+
+        // Funzione export PDF
+        function exportPDF() {
+            window.print();
+        }
 
         // Funzioni di calcolo
         function calcolaRata(importo, tasso, mesi) {
