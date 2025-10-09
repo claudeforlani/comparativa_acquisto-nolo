@@ -1,0 +1,12 @@
+{
+  "name": "comparativa-acquisto-noleggio",
+  "version": "1.0.0",
+  "description": "Tool per confrontare costi acquisto vs noleggio veicoli",
+  "main": "index.html",
+  "scripts": {
+    "start": "serve ."
+  },
+  "keywords": ["veicoli", "noleggio", "acquisto", "comparazione"],
+  "author": "Claudio Forlani",
+  "license": "MIT"
+}
