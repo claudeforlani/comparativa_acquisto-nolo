@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analisi Costi: Acquisto vs Noleggio Veicolo</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/recharts@2.5.0/dist/Recharts.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+    const { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } = Recharts;
+    
+    const Car = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+        <circle cx="7" cy="17" r="2"/>
+        <path d="M9 17h6"/>
+        <circle cx="17" cy="17" r="2"/>
+      </svg>
+    );
+    
+    const Truck = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+        <path d="M15 18H9"/>
+        <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/>
+        <circle cx="17" cy="18" r="2"/>
+        <circle cx="7" cy="18" r="2"/>
+      </svg>
+    );
+    
+    const TrendingUp = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/>
+        <polyline points="16 7 22 7 22 13"/>
+      </svg>
+    );
+    
+    const AlertTriangle = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+        <path d="M12 9v4"/>
+        <path d="M12 17h.01"/>
+      </svg>
+    );
+
+    function VehicleCostComparison() {
+      const [purchaseData, setPurchaseData] = useState({
+        prezzoAcquisto: 25000,
+        anticipo: 5000,
+        tassoInteresse: 4.5,
+        durataFinanziamento: 60,
+        assicurazione: 1200,
+        bollo: 250,
+        valoreResiduo: 8000,
+        isAutocarro: false,
+        costiStraordinariAnnui: 600
+      });
+
+      const [rentalData, setRentalData] = useState({
+        canoneMensile: 450,
+        anticipoNoleggio: 0,
+        kmAnnui: 15000,
+        kmIllimitati: false,
+        durataContratto: 48,
+        penaliAnnue: 0
+      });
+
+      const [variabili, setVariabili] = useState({
+        periodoAnalisi: 60,
+        kmTotali: 200000,
+        consumoKmL: 15,
+        prezzoCarburante: 1.70
+      });
+
+      const handlePurchaseChange = (field, value) => {
+        if (typeof value === 'boolean') {
+          setPurchaseData(prev => ({ ...prev, [field]: value }));
+        } else {
+          setPurchaseData(prev => ({ ...prev, [field]: parseFloat(value) || 0 }));
+        }
+      };
+
+      const handleRentalChange = (field, value) => {
+        if (typeof value === 'boolean') {
+          setRentalData(prev => ({ ...prev, [field]: value }));
+        } else {
+          setRentalData(prev => ({ ...prev, [field]: parseFloat(value) || 0 }));
+        }
+      };
+
+      const handleVariabiliChange = (field, value) => {
+        setVariabili(prev => ({ ...prev, [field]: parseFloat(value) || 0 }));
+      };
+
+      const calcoli = useMemo(() => {
+        const mesi = variabili.periodoAnalisi;
+        const kmTotali = variabili.kmTotali;
+        const kmAnnui = (kmTotali / mesi) * 12;
+        
+        const kmErrore = !rentalData.kmIllimitati && kmAnnui > rentalData.kmAnnui;
+        const numeroContratti = Math.ceil(mesi / rentalData.durataContratto);
+        
+        const importoFinanziato = purchaseData.prezzoAcquisto - purchaseData.anticipo;
+        const tassoMensile = purchaseData.tassoInteresse / 100 / 12;
+        const numRate = purchaseData.durataFinanziamento;
+        
+        let rataMensile = 0;
+        if (tassoMensile > 0 && numRate > 0) {
+          rataMensile = importoFinanziato * (tassoMensile * Math.pow(1 + tassoMensile, numRate)) / 
+                        (Math.pow(1 + tassoMensile, numRate) - 1);
+        } else if (numRate > 0) {
+          rataMensile = importoFinanziato / numRate;
+        }
+
+        const manutenzionePerKm = 300 / 15000;
+        const pneumaticiPerKm = 600 / 50000;
+        const costoCarburantePerKm = variabili.prezzoCarburante / variabili.consumoKmL;
+        
+        const manutenzioneTotale = kmTotali * manutenzionePerKm;
+        const pneumaticiTotale = kmTotali * pneumaticiPerKm;
+        const carburanteTotale = kmTotali * costoCarburantePerKm;
+        
+        const manutenzioneMensile = manutenzioneTotale / mesi;
+        const pneumaticiMensile = pneumaticiTotale / mesi;
+        const carburanteMensile = carburanteTotale / mesi;
+
+        const costiAcquistoFissiMensili = 
+          (purchaseData.assicurazione / 12) +
+          (purchaseData.bollo / 12);
+        
+        const costiAcquistoVariabiliMensili =
+          manutenzioneMensile +
+          pneumaticiMensile +
+          carburanteMensile +
+          (purchaseData.costiStraordinariAnnui / 12);
+
+        const costiAcquistoMensili = costiAcquistoFissiMensili + costiAcquistoVariabiliMensili;
+
+        const penaliMensili = rentalData.penaliAnnue / 12;
+        const costiNoleggioFissiMensili = rentalData.canoneMensile;
+        const costiNoleggioVariabiliMensili = carburanteMensile + penaliMensili;
+        const costiNoleggioMensili = costiNoleggioFissiMensili + costiNoleggioVariabiliMensili;
+
+        let deducibilitaAcquisto, detrazioneIvaAcquisto;
+        if (purchaseData.isAutocarro) {
+          deducibilitaAcquisto = 1.0;
+          detrazioneIvaAcquisto = 1.0;
+        } else {
+          deducibilitaAcquisto = 0.20;
+          detrazioneIvaAcquisto = 0.40;
+        }
+
+        const limiteDeduzioneAuto = 18075.99;
+        const costoDeducibileAcquisto = purchaseData.isAutocarro ? 
+          purchaseData.prezzoAcquisto : 
+          Math.min(purchaseData.prezzoAcquisto, limiteDeduzioneAuto);
+
+        const ivaAcquisto = purchaseData.prezzoAcquisto * 0.22;
+        const ivaDetraibileAcquisto = ivaAcquisto * detrazioneIvaAcquisto;
+
+        const ammortamentoAnnuo = costoDeducibileAcquisto * 0.20;
+        const risparmioCostiGestioneAnnuo = (
+          purchaseData.assicurazione +
+          purchaseData.bollo +
+          (manutenzioneMensile * 12) +
+          (pneumaticiMensile * 12) +
+          purchaseData.costiStraordinariAnnui
+        ) * deducibilitaAcquisto;
+
+        const aliquotaIRPES = 0.24;
+        const risparmioFiscaleAmmortamento = ammortamentoAnnuo * aliquotaIRPES;
+        const risparmioFiscaleCostiGestione = risparmioCostiGestioneAnnuo * aliquotaIRPES;
+
+        const canoneAnnuoNoleggio = rentalData.canoneMensile * 12;
+        const limiteDeduzioneNoleggio = 3615.20;
+        const canoneDeducibileNoleggio = Math.min(canoneAnnuoNoleggio, limiteDeduzioneNoleggio);
+        
+        const ivaNoleggio = rentalData.canoneMensile * 0.22;
+        const ivaDetraibileNoleggio = ivaNoleggio * 0.40;
+
+        const risparmioFiscaleNoleggio = (canoneDeducibileNoleggio * aliquotaIRPES) / 12;
+        const risparmioIvaNoleggio = ivaDetraibileNoleggio;
+
+        const dati = [];
+        let costoTotaleAcquisto = purchaseData.anticipo;
+        let costoTotaleNoleggio = rentalData.anticipoNoleggio;
+        let costoNettoAcquistoFiscale = purchaseData.anticipo - ivaDetraibileAcquisto;
+        let costoNettoNoleggioFiscale = rentalData.anticipoNoleggio;
+        let contrattiAttivati = 1;
+
+        for (let mese = 0; mese <= mesi; mese++) {
+          if (mese > 0) {
+            if (mese > 0 && mese % rentalData.durataContratto === 0 && mese < mesi) {
+              costoTotaleNoleggio += rentalData.anticipoNoleggio;
+              costoNettoNoleggioFiscale += rentalData.anticipoNoleggio;
+              contrattiAttivati++;
+            }
+
+            if (mese <= numRate) {
+              costoTotaleAcquisto += rataMensile;
+              costoNettoAcquistoFiscale += rataMensile;
+            }
+            costoTotaleAcquisto += costiAcquistoMensili;
+            costoNettoAcquistoFiscale += costiAcquistoMensili;
+
+            if (mese <= 60) {
+              costoNettoAcquistoFiscale -= (risparmioFiscaleAmmortamento / 12);
+            }
+            costoNettoAcquistoFiscale -= (risparmioFiscaleCostiGestione / 12);
+
+            costoTotaleNoleggio += costiNoleggioMensili;
+            costoNettoNoleggioFiscale += costiNoleggioMensili;
+            costoNettoNoleggioFiscale -= risparmioFiscaleNoleggio;
+            costoNettoNoleggioFiscale -= risparmioIvaNoleggio;
+          }
+
+          let costoNettoAcquisto = costoTotaleAcquisto;
+          if (mese === mesi) {
+            costoNettoAcquisto -= purchaseData.valoreResiduo;
+            costoNettoAcquistoFiscale -= purchaseData.valoreResiduo;
+          }
+
+          dati.push({
+            mese,
+            acquisto: Math.round(costoNettoAcquisto),
+            noleggio: Math.round(costoTotaleNoleggio),
+            acquistoFiscale: Math.round(costoNettoAcquistoFiscale),
+            noleggioFiscale: Math.round(costoNettoNoleggioFiscale)
+          });
+        }
+
+        let breakEvenMese = null;
+        let breakEvenMeseFiscale = null;
+        for (let i = 1; i < dati.length; i++) {
+          if (!breakEvenMese && dati[i].acquisto < dati[i].noleggio && dati[i-1].acquisto >= dati[i-1].noleggio) {
+            breakEvenMese = i;
+          }
+          if (!breakEvenMeseFiscale && dati[i].acquistoFiscale < dati[i].noleggioFiscale && dati[i-1].acquistoFiscale >= dati[i-1].noleggioFiscale) {
+            breakEvenMeseFiscale = i;
+          }
+        }
+
+        return { 
+          dati, 
+          rataMensile, 
+          costiAcquistoMensili,
+          costiAcquistoFissiMensili,
+          costiAcquistoVariabiliMensili,
+          costiNoleggioMensili,
+          costiNoleggioFissiMensili,
+          costiNoleggioVariabiliMensili,
+          breakEvenMese,
+          breakEvenMeseFiscale,
+          risparmioFiscaleAcquistoMensile: (risparmioFiscaleAmmortamento / 12) + (risparmioFiscaleCostiGestione / 12),
+          risparmioFiscaleNoleggioMensile: risparmioFiscaleNoleggio + risparmioIvaNoleggio,
+          ivaDetraibileAcquisto,
+          deducibilitaAcquisto,
+          detrazioneIvaAcquisto,
+          kmErrore,
+          kmAnnui,
+          numeroContratti: contrattiAttivati,
+          manutenzioneTotale,
+          pneumaticiTotale,
+          carburanteTotale
+        };
+      }, [purchaseData, rentalData, variabili]);
+
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-6">
+          <div className="max-w-7xl mx-auto">
+            <div className="bg-white rounded-2xl shadow-xl p-8 mb-6">
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <Car />
+                  <h1 className="text-3xl font-bold text-gray-800">Analisi Costi: Acquisto vs Noleggio</h1>
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-6 mb-8">
+                <div className="bg-blue-50 rounded-xl p-6 border-2 border-blue-200">
+                  <h3 className="font-bold text-blue-900 mb-3 text-lg">📊 Riepilogo Acquisto</h3>
+                  <p className="text-sm text-gray-600">Periodo: <span className="font-bold">{variabili.periodoAnalisi} mesi</span></p>
+                  <p className="text-sm text-gray-600">Costo totale lordo: <span className="font-bold">€{calcoli.dati[variabili.periodoAnalisi].acquisto.toLocaleString()}</span></p>
+                  <p className="text-sm text-gray-600">IVA detraibile: <span className="font-bold text-green-600">-€{calcoli.ivaDetraibileAcquisto.toFixed(0)}</span></p>
+                  <p className="text-xl font-bold text-blue-900 mt-3">Costo netto: €{calcoli.dati[variabili.periodoAnalisi].acquistoFiscale.toLocaleString()}</p>
+                </div>
+                
+                <div className="bg-green-50 rounded-xl p-6 border-2 border-green-200">
+                  <h3 className="font-bold text-green-900 mb-3 text-lg">📊 Riepilogo Noleggio</h3>
+                  <p className="text-sm text-gray-600">Periodo: <span className="font-bold">{variabili.periodoAnalisi} mesi</span></p>
+                  <p className="text-sm text-gray-600">Contratti: <span className="font-bold">{calcoli.numeroContratti}</span></p>
+                  <p className="text-sm text-gray-600">Costo totale lordo: <span className="font-bold">€{calcoli.dati[variabili.periodoAnalisi].noleggio.toLocaleString()}</span></p>
+                  <p className="text-xl font-bold text-green-900 mt-3">Costo netto: €{calcoli.dati[variabili.periodoAnalisi].noleggioFiscale.toLocaleString()}</p>
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4 mb-8">
+                <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-xl p-6">
+                  <div className="flex items-center gap-3">
+                    <TrendingUp />
+                    <div>
+                      <h3 className="text-lg font-bold">Break-Even (Lordo)</h3>
+                      {calcoli.breakEvenMese ? (
+                        <p className="text-sm">Acquisto conviene dopo <span className="font-bold text-xl">{calcoli.breakEvenMese}</span> mesi</p>
+                      ) : (
+                        <p className="text-sm">Noleggio più conveniente nel periodo</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl p-6">
+                  <div className="flex items-center gap-3">
+                    <TrendingUp />
+                    <div>
+                      <h3 className="text-lg font-bold">Break-Even (Fiscale)</h3>
+                      {calcoli.breakEvenMeseFiscale ? (
+                        <p className="text-sm">Con vantaggi: <span className="font-bold text-xl">{calcoli.breakEvenMeseFiscale}</span> mesi</p>
+                      ) : (
+                        <p className="text-sm">Noleggio più conveniente nel periodo</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl p-6 mb-8">
+                <h3 className="text-xl font-bold text-purple-900 mb-4">⚙️ Variabili</h3>
+                
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-3">Periodo analisi: {variabili.periodoAnalisi} mesi</label>
+                    <input type="range" min="12" max="120" step="6" value={variabili.periodoAnalisi}
+                      onChange={(e) => handleVariabiliChange('periodoAnalisi', e.target.value)}
+                      className="w-full h-2 bg-purple-200 rounded-lg appearance-none cursor-pointer" />
+                    <div className="flex justify-between text-xs text-gray-500 mt-1">
+                      <span>12 mesi</span>
+                      <span>120 mesi</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-3">Km totali: {variabili.kmTotali.toLocaleString()} km ({calcoli.kmAnnui.toFixed(0)} km/anno)</label>
+                    <input type="range" min="100000" max="350000" step="10000" value={variabili.kmTotali}
+                      onChange={(e) => handleVariabiliChange('kmTotali', e.target.value)}
+                      className="w-full h-2 bg-purple-200 rounded-lg appearance-none cursor-pointer" />
+                    <div className="flex justify-between text-xs text-gray-500 mt-1">
+                      <span>100.000</span>
+                      <span>350.000</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Consumo (km/L)</label>
+                    <input type="number" step="0.1" value={variabili.consumoKmL} onChange={(e) => handleVariabiliChange('consumoKmL', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg" />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Prezzo carburante (€/L)</label>
+                    <input type="number" step="0.01" value={variabili.prezzoCarburante} onChange={(e) => handleVariabiliChange('prezzoCarburante', e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg" />
+                  </div>
+                </div>
+
+                {calcoli.kmErrore && (
+                  <div className="mt-4 p-3 bg-red-100 border border-red-300 rounded-lg flex items-center gap-2">
+                    <AlertTriangle />
+                    <p className="text-sm text-red-800">
+                      <strong>Attenzione:</strong> Km annui medi ({calcoli.kmAnnui.toFixed(0)}) superano limite contratto ({rentalData.kmAnnui.toLocaleString()} km/anno)
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="text-center text-gray-600 mt-8 p-4 bg-gray-50 rounded-lg">
+                <p className="text-lg font-semibold">Tool per confrontare costi acquisto vs noleggio veicoli</p>
+                <p className="text-sm mt-2">Analisi completa con Break-Even Point e vantaggi fiscali</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<VehicleCostComparison />);
+  </script>
+</body>
+</html>
